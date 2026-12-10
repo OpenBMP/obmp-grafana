@@ -192,6 +192,35 @@
       "tags": [],
       "title": "Link State",
       "type": "dashlist"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "obmp_postgres"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 5,
+        "x": 14,
+        "y": 21
+      },
+      "id": 10,
+      "links": [],
+      "options": {
+        "maxItems": 41,
+        "query": "",
+        "showHeadings": true,
+        "showRecentlyViewed": false,
+        "showSearch": true,
+        "showStarred": false,
+        "tags": [
+          "obmp-evpn"
+        ]
+      },
+      "pluginVersion": "8.5.4",
+      "tags": [],
+      "title": "EVPN",
+      "type": "dashlist"
     }
   ],
   "schemaVersion": 36,

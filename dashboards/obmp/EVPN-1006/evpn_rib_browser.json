@@ -1,0 +1,1643 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard",
+        "target": {
+          "limit": 100,
+          "matchAny": false,
+          "tags": [],
+          "type": "dashboard"
+        }
+      }
+    ]
+  },
+  "description": "Browse EVPN routes (RFC 7432 types 1-4 and RFC 9136 type 5 IP Prefix routes) from evpn_rib",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "panels": [],
+      "title": "Summary",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "obmp_postgres"
+      },
+      "description": "",
+      "id": 2,
+      "type": "bargauge",
+      "title": "Active Routes by Route Type",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "decimals": 0,
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayMode": "basic",
+        "minVizHeight": 10,
+        "minVizWidth": 0,
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [],
+          "fields": "",
+          "values": true
+        },
+        "showUnfilled": true,
+        "text": {
+          "titleSize": 13,
+          "valueSize": 18
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "obmp_postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT CASE r.route_type WHEN 1 THEN '1 - Ethernet A-D' WHEN 2 THEN '2 - MAC/IP' WHEN 3 THEN '3 - Inclusive Multicast' WHEN 4 THEN '4 - Ethernet Segment' WHEN 5 THEN '5 - IP Prefix' ELSE '0 - Unknown' END AS route_type, count(*) AS count\n  FROM evpn_rib r\n  WHERE r.peer_hash_id in ($peer_hash)\n    AND r.route_type in ($route_type)\n    AND ('$rd' = '-' OR r.rd = '$rd')\n    AND ('$search' = '-' OR concat_ws(' ', r.mac::text, host(r.ip), r.ip::text, host(r.gw_ip),\n           r.mpls_label_1::text, r.ethernet_segment_id, r.ethernet_tag_id) ilike '%$search%')\n    AND r.iswithdrawn = false\n  GROUP BY 1\n  ORDER BY 1",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "obmp_postgres"
+      },
+      "description": "",
+      "id": 3,
+      "type": "bargauge",
+      "title": "Active Routes by RD (top 20)",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "decimals": 0,
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayMode": "basic",
+        "minVizHeight": 10,
+        "minVizWidth": 0,
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [],
+          "fields": "",
+          "values": true
+        },
+        "showUnfilled": true,
+        "text": {
+          "titleSize": 13,
+          "valueSize": 18
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "obmp_postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT r.rd, count(*) AS count\n  FROM evpn_rib r\n  WHERE r.peer_hash_id in ($peer_hash)\n    AND r.route_type in ($route_type)\n    AND ('$rd' = '-' OR r.rd = '$rd')\n    AND ('$search' = '-' OR concat_ws(' ', r.mac::text, host(r.ip), r.ip::text, host(r.gw_ip),\n           r.mpls_label_1::text, r.ethernet_segment_id, r.ethernet_tag_id) ilike '%$search%')\n    AND r.iswithdrawn = false\n  GROUP BY r.rd\n  ORDER BY count DESC\n  LIMIT 20",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "obmp_postgres"
+      },
+      "description": "",
+      "id": 4,
+      "type": "bargauge",
+      "title": "Withdrawn Routes by Route Type",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "semi-dark-orange"
+          },
+          "decimals": 0,
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "semi-dark-orange",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayMode": "basic",
+        "minVizHeight": 10,
+        "minVizWidth": 0,
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [],
+          "fields": "",
+          "values": true
+        },
+        "showUnfilled": true,
+        "text": {
+          "titleSize": 13,
+          "valueSize": 18
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "obmp_postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT CASE r.route_type WHEN 1 THEN '1 - Ethernet A-D' WHEN 2 THEN '2 - MAC/IP' WHEN 3 THEN '3 - Inclusive Multicast' WHEN 4 THEN '4 - Ethernet Segment' WHEN 5 THEN '5 - IP Prefix' ELSE '0 - Unknown' END AS route_type, count(*) AS count\n  FROM evpn_rib r\n  WHERE r.peer_hash_id in ($peer_hash)\n    AND r.route_type in ($route_type)\n    AND ('$rd' = '-' OR r.rd = '$rd')\n    AND ('$search' = '-' OR concat_ws(' ', r.mac::text, host(r.ip), r.ip::text, host(r.gw_ip),\n           r.mpls_label_1::text, r.ethernet_segment_id, r.ethernet_tag_id) ilike '%$search%')\n    AND r.iswithdrawn = true\n  GROUP BY 1\n  ORDER BY 1",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 9
+      },
+      "id": 5,
+      "panels": [],
+      "title": "Routes",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "obmp_postgres"
+      },
+      "description": "RFC 9136 IP Prefix routes. Label / VNI is MPLS label 1, which carries the VNI for VXLAN.",
+      "id": 6,
+      "type": "table",
+      "title": "IP Prefix Routes (Type 5)",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 10
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "displayMode": "auto",
+            "filterable": true,
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lastmodified"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Last Modified"
+              },
+              {
+                "id": "unit",
+                "value": "time: YYYY-MM-DD HH:mm:ss.SSS"
+              },
+              {
+                "id": "custom.width",
+                "value": 190
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "peername"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Peer"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "routetypename"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Route Type"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rd"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "RD"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nh"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Next Hop"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "extcommunities"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Ext Communities"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "iswithdrawn"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "State"
+              },
+              {
+                "id": "custom.displayMode",
+                "value": "color-background-solid"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "false": {
+                        "text": "Advertised",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "true": {
+                        "text": "Withdrawn",
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "prefix"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Prefix"
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Filter on this value",
+                    "url": "/d/obmp-evpn-rib/evpn-rib-browser?orgId=1&${route_type:queryparam}&${peer_hash:queryparam}&${router_hash:queryparam}&var-rd=$rd&var-limit=$limit&${state:queryparam}&var-search=${__value.text}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gatewayip"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Gateway IP"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "vni"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Label / VNI"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ethernettagid"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Ethernet Tag"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "esi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "ESI"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "origin_as"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Origin AS"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "as_path"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "AS Path"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "localpref"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Local Pref"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "med"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "MED"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "footer": {
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "obmp_postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT r.lastmodified, r.peername, r.rd, r.ip AS prefix, r.gatewayip, r.label1 AS vni,\n       r.ethernettagid, r.esi, r.nh, r.origin_as, r.as_path, r.localpref, r.med, r.extcommunities, r.iswithdrawn\n  FROM v_evpn_routes r\n  WHERE r.peer_hash_id in ($peer_hash)\n    AND r.routetype = 5 AND 5 in ($route_type)\n    AND ('$rd' = '-' OR r.rd = '$rd')\n    AND ('$search' = '-' OR concat_ws(' ', host(r.ip), r.ip::text, host(r.gatewayip), r.label1::text) ilike '%$search%')\n    AND r.iswithdrawn in ($state)\n  ORDER BY r.rd, r.ip\n  LIMIT $limit",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "obmp_postgres"
+      },
+      "description": "RFC 7432 MAC/IP Advertisement routes.",
+      "id": 7,
+      "type": "table",
+      "title": "MAC/IP Advertisement Routes (Type 2)",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 20
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "displayMode": "auto",
+            "filterable": true,
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lastmodified"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Last Modified"
+              },
+              {
+                "id": "unit",
+                "value": "time: YYYY-MM-DD HH:mm:ss.SSS"
+              },
+              {
+                "id": "custom.width",
+                "value": 190
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "peername"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Peer"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "routetypename"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Route Type"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rd"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "RD"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nh"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Next Hop"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "extcommunities"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Ext Communities"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "iswithdrawn"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "State"
+              },
+              {
+                "id": "custom.displayMode",
+                "value": "color-background-solid"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "false": {
+                        "text": "Advertised",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "true": {
+                        "text": "Withdrawn",
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mac"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "MAC"
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Filter on this value",
+                    "url": "/d/obmp-evpn-rib/evpn-rib-browser?orgId=1&${route_type:queryparam}&${peer_hash:queryparam}&${router_hash:queryparam}&var-rd=$rd&var-limit=$limit&${state:queryparam}&var-search=${__value.text}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ip"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "IP"
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Filter on this value",
+                    "url": "/d/obmp-evpn-rib/evpn-rib-browser?orgId=1&${route_type:queryparam}&${peer_hash:queryparam}&${router_hash:queryparam}&var-rd=$rd&var-limit=$limit&${state:queryparam}&var-search=${__value.text}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "label1"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Label 1 / L2 VNI"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "label2"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Label 2 / L3 VNI"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ethernettagid"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Ethernet Tag"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "esi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "ESI"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "footer": {
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "obmp_postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT r.lastmodified, r.peername, r.rd, r.mac, r.ip, r.label1, r.label2,\n       r.ethernettagid, r.esi, r.nh, r.extcommunities, r.iswithdrawn\n  FROM v_evpn_routes r\n  WHERE r.peer_hash_id in ($peer_hash)\n    AND r.routetype = 2 AND 2 in ($route_type)\n    AND ('$rd' = '-' OR r.rd = '$rd')\n    AND ('$search' = '-' OR concat_ws(' ', r.mac::text, host(r.ip), r.label1::text, r.esi) ilike '%$search%')\n    AND r.iswithdrawn in ($state)\n  ORDER BY r.rd, r.mac\n  LIMIT $limit",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "obmp_postgres"
+      },
+      "description": "All route types (1-5) matching the filters.",
+      "id": 8,
+      "type": "table",
+      "title": "All EVPN Routes",
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 30
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "displayMode": "auto",
+            "filterable": true,
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lastmodified"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Last Modified"
+              },
+              {
+                "id": "unit",
+                "value": "time: YYYY-MM-DD HH:mm:ss.SSS"
+              },
+              {
+                "id": "custom.width",
+                "value": 190
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "peername"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Peer"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "routetypename"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Route Type"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rd"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "RD"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nh"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Next Hop"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "extcommunities"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Ext Communities"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "iswithdrawn"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "State"
+              },
+              {
+                "id": "custom.displayMode",
+                "value": "color-background-solid"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "false": {
+                        "text": "Advertised",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "true": {
+                        "text": "Withdrawn",
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ethernettagid"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Ethernet Tag"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "esi"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "ESI"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mac"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "MAC"
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Filter on this value",
+                    "url": "/d/obmp-evpn-rib/evpn-rib-browser?orgId=1&${route_type:queryparam}&${peer_hash:queryparam}&${router_hash:queryparam}&var-rd=$rd&var-limit=$limit&${state:queryparam}&var-search=${__value.text}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ip"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "IP / Prefix"
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Filter on this value",
+                    "url": "/d/obmp-evpn-rib/evpn-rib-browser?orgId=1&${route_type:queryparam}&${peer_hash:queryparam}&${router_hash:queryparam}&var-rd=$rd&var-limit=$limit&${state:queryparam}&var-search=${__value.text}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gatewayip"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Gateway IP"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "originatingrouterip"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Originating Router"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "label1"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Label 1"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "label2"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Label 2"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "footer": {
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "obmp_postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT r.lastmodified, r.peername, r.routetypename, r.rd, r.ethernettagid, r.esi, r.mac, r.ip,\n       r.gatewayip, r.originatingrouterip, r.label1, r.label2, r.nh, r.extcommunities, r.iswithdrawn\n  FROM v_evpn_routes r\n  WHERE r.peer_hash_id in ($peer_hash)\n    AND r.routetype in ($route_type)\n    AND ('$rd' = '-' OR r.rd = '$rd')\n    AND ('$search' = '-' OR concat_ws(' ', r.mac::text, host(r.ip), r.ip::text, host(r.gatewayip),\n           r.label1::text, r.esi, r.ethernettagid) ilike '%$search%')\n    AND r.iswithdrawn in ($state)\n  ORDER BY r.lastmodified DESC\n  LIMIT $limit",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 42
+      },
+      "id": 9,
+      "panels": [],
+      "title": "History",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "postgres",
+        "uid": "obmp_postgres"
+      },
+      "description": "Advertisement and withdrawal changes from evpn_rib_log within the dashboard time range.",
+      "id": 10,
+      "type": "table",
+      "title": "Route History (time range)",
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 43
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "displayMode": "auto",
+            "filterable": true,
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lastmodified"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Time"
+              },
+              {
+                "id": "unit",
+                "value": "time: YYYY-MM-DD HH:mm:ss.SSS"
+              },
+              {
+                "id": "custom.width",
+                "value": 190
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "event"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Event"
+              },
+              {
+                "id": "custom.displayMode",
+                "value": "color-background-solid"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Advertised": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "Withdrawn": {
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "peername"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Peer"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "routetypename"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Route Type"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rd"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "RD"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mac"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "MAC"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ip"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "IP / Prefix"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gatewayip"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Gateway IP"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "label1"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Label 1 / VNI"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "nh"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Next Hop"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "extcommunities"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Ext Communities"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "as_path"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "AS Path"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "footer": {
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "obmp_postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT h.lastmodified, h.event, h.peername, CASE h.routetype WHEN 1 THEN '1 - Ethernet A-D' WHEN 2 THEN '2 - MAC/IP' WHEN 3 THEN '3 - Inclusive Multicast' WHEN 4 THEN '4 - Ethernet Segment' WHEN 5 THEN '5 - IP Prefix' ELSE '0 - Unknown' END AS routetypename,\n       h.rd, h.mac, h.ip, h.gatewayip, h.label1, h.nh, h.extcommunities, h.as_path\n  FROM v_evpn_routes_history h\n  WHERE $__timeFilter(h.lastmodified)\n    AND h.peer_hash_id in ($peer_hash)\n    AND h.routetype in ($route_type)\n    AND ('$rd' = '-' OR h.rd = '$rd')\n    AND ('$search' = '-' OR concat_ws(' ', h.mac::text, host(h.ip), h.ip::text, host(h.gatewayip),\n           h.label1::text) ilike '%$search%')\n  ORDER BY h.lastmodified DESC, h.id DESC\n  LIMIT $limit",
+          "refId": "A"
+        }
+      ]
+    }
+  ],
+  "refresh": "",
+  "schemaVersion": 36,
+  "style": "dark",
+  "tags": [
+    "obmp-evpn"
+  ],
+  "templating": {
+    "list": [
+      {
+        "datasource": {
+          "type": "postgres",
+          "uid": "obmp_postgres"
+        },
+        "definition": "select distinct routername as __text, router_hash_id as __value from v_peers where router_state = 'up' and recvcapabilities like '% afi=25 safi=70%';",
+        "query": "select distinct routername as __text, router_hash_id as __value from v_peers where router_state = 'up' and recvcapabilities like '% afi=25 safi=70%';",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Router",
+        "multi": true,
+        "name": "router_hash",
+        "options": [],
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "datasource": {
+          "type": "postgres",
+          "uid": "obmp_postgres"
+        },
+        "definition": "select peername as __text, peer_hash_id as __value from v_peers where router_hash_id in ($router_hash) and recvcapabilities like '% afi=25 safi=70%';",
+        "query": "select peername as __text, peer_hash_id as __value from v_peers where router_hash_id in ($router_hash) and recvcapabilities like '% afi=25 safi=70%';",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Peer",
+        "multi": true,
+        "name": "peer_hash",
+        "options": [],
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "description": "",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Route Type",
+        "multi": true,
+        "name": "route_type",
+        "options": [
+          {
+            "selected": true,
+            "text": "All",
+            "value": "$__all"
+          },
+          {
+            "selected": false,
+            "text": "1 - Ethernet A-D",
+            "value": "1"
+          },
+          {
+            "selected": false,
+            "text": "2 - MAC/IP",
+            "value": "2"
+          },
+          {
+            "selected": false,
+            "text": "3 - Inclusive Multicast",
+            "value": "3"
+          },
+          {
+            "selected": false,
+            "text": "4 - Ethernet Segment",
+            "value": "4"
+          },
+          {
+            "selected": false,
+            "text": "5 - IP Prefix",
+            "value": "5"
+          },
+          {
+            "selected": false,
+            "text": "0 - Unknown",
+            "value": "0"
+          }
+        ],
+        "query": "1 - Ethernet A-D : 1, 2 - MAC/IP : 2, 3 - Inclusive Multicast : 3, 4 - Ethernet Segment : 4, 5 - IP Prefix : 5, 0 - Unknown : 0",
+        "queryValue": "",
+        "skipUrlSync": false,
+        "type": "custom"
+      },
+      {
+        "current": {
+          "selected": false,
+          "text": "-",
+          "value": "-"
+        },
+        "description": "RD in the format of N:N.  Set to - for all.",
+        "hide": 0,
+        "label": "RD",
+        "name": "rd",
+        "options": [
+          {
+            "selected": true,
+            "text": "-",
+            "value": "-"
+          }
+        ],
+        "query": "-",
+        "skipUrlSync": false,
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "selected": false,
+          "text": "-",
+          "value": "-"
+        },
+        "description": "MAC, IP, prefix, gateway IP, label/VNI, ESI or ethernet tag (substring match).  Set to - for all.",
+        "hide": 0,
+        "label": "Search",
+        "name": "search",
+        "options": [
+          {
+            "selected": true,
+            "text": "-",
+            "value": "-"
+          }
+        ],
+        "query": "-",
+        "skipUrlSync": false,
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "selected": true,
+          "text": [
+            "Advertised"
+          ],
+          "value": [
+            "false"
+          ]
+        },
+        "description": "",
+        "hide": 0,
+        "includeAll": true,
+        "label": "State",
+        "multi": true,
+        "name": "state",
+        "options": [
+          {
+            "selected": false,
+            "text": "All",
+            "value": "$__all"
+          },
+          {
+            "selected": true,
+            "text": "Advertised",
+            "value": "false"
+          },
+          {
+            "selected": false,
+            "text": "Withdrawn",
+            "value": "true"
+          }
+        ],
+        "query": "Advertised : false, Withdrawn : true",
+        "queryValue": "",
+        "skipUrlSync": false,
+        "type": "custom"
+      },
+      {
+        "current": {
+          "selected": true,
+          "text": "1000",
+          "value": "1000"
+        },
+        "description": "",
+        "hide": 0,
+        "includeAll": false,
+        "label": "Limit",
+        "multi": false,
+        "name": "limit",
+        "options": [
+          {
+            "selected": true,
+            "text": "1000",
+            "value": "1000"
+          },
+          {
+            "selected": false,
+            "text": "3000",
+            "value": "3000"
+          },
+          {
+            "selected": false,
+            "text": "5000",
+            "value": "5000"
+          },
+          {
+            "selected": false,
+            "text": "8000",
+            "value": "8000"
+          },
+          {
+            "selected": false,
+            "text": "10000",
+            "value": "10000"
+          }
+        ],
+        "query": "1000,3000,5000,8000,10000",
+        "queryValue": "",
+        "skipUrlSync": false,
+        "type": "custom"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "EVPN RIB Browser",
+  "uid": "obmp-evpn-rib",
+  "version": 1,
+  "weekStart": ""
+}
